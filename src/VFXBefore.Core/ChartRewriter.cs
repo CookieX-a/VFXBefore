@@ -14,13 +14,19 @@ namespace VFXBefore.Core
         public static bool IsBaked(JsonObject decoration, ExportMode mode)
         {
             if (decoration == null) return false;
+            double? depth = decoration["depth"] is JsonNumber n ? n.Value : (double?)null;
+            return IsBaked(decoration["eventType"] as string, HasHitbox(decoration), depth, mode);
+        }
+
+        /// <summary>同一条规则，供游戏内用已经解析好的事件调用。</summary>
+        public static bool IsBaked(string eventType, bool hasHitbox, double? depth, ExportMode mode)
+        {
             if (mode == ExportMode.GlobalVfx) return true;
-            if (!Equals(decoration["eventType"], "AddDecoration")) return false;
-            if (HasHitbox(decoration)) return false;
+            if (eventType != "AddDecoration" || hasHitbox) return false;
             if (mode == ExportMode.Vfx) return true;
 
             // VFXPro：只烤背景装饰。没写深度时按前景处理，保持实时渲染。
-            return decoration["depth"] is JsonNumber depth && depth.Value >= 0;
+            return depth >= 0;
         }
 
         private static bool HasHitbox(JsonObject decoration)

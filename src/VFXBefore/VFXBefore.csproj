@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    针对游戏自带的程序集编译。用 Local.props（不提交）或环境变量指定目录：
+    <Project><PropertyGroup><GameManagedDir>...\A Dance of Fire and Ice_Data\Managed</GameManagedDir></PropertyGroup></Project>
+  -->
+  <Import Project="../../Local.props" Condition="Exists('../../Local.props')" />
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>VFXBefore</AssemblyName>
+    <RootNamespace>VFXBefore</RootNamespace>
+    <NoStdLib>true</NoStdLib>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>none</DebugType>
+    <!-- 游戏程序集之间的版本提示与本项目无关 -->
+    <MSBuildWarningsAsMessages>MSB3277;MSB3245</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+
+  <!-- Linux 上改用 Mono 的参考库。Directory.Build.props 里的同名设置对单目标项目不生效 -->
+  <PropertyGroup Condition="Exists('/usr/lib/mono/4.8-api/mscorlib.dll')">
+    <FrameworkPathOverride>/usr/lib/mono/4.8-api</FrameworkPathOverride>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 核心代码直接编进同一个 dll，安装时只有一个文件 -->
+    <Compile Include="../VFXBefore.Core/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <GameLib Include="mscorlib;netstandard;System;System.Core;Assembly-CSharp;Assembly-CSharp-firstpass;RDTools;DOTween" />
+    <GameLib Include="UnityEngine;UnityEngine.CoreModule;UnityEngine.IMGUIModule;UnityEngine.InputLegacyModule" />
+    <GameLib Include="UnityEngine.VideoModule;UnityEngine.AudioModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.ParticleSystemModule;UnityEngine.TextRenderingModule" />
+    <Reference Include="@(GameLib)">
+      <HintPath>$(GameManagedDir)/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityModManager">
+      <HintPath>$(GameManagedDir)/UnityModManager/UnityModManager.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(GameManagedDir)/UnityModManager/0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameManagedDir)/Assembly-CSharp.dll')" Text="请设置 GameManagedDir 指向游戏的 Managed 目录" />
+  </Target>
+</Project>

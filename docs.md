@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `src/VFXBefore.Core` | 谱面改写、清单、轨迹编码、时间与同步、设置校验、FFmpeg 参数 | 已实现 |
 | `tests/VFXBefore.Core.Tests` | 核心库测试 | 已实现 |
-| `src/VFXBefore` | 游戏内代码：UMM 入口、Harmony 补丁、界面、渲染、播放 | 待实现 |
+| `src/VFXBefore` | 游戏内代码：UMM 入口、Harmony 补丁、界面、渲染、播放 | 已实现，待实机验证 |
 
 核心库不引用 Unity 和游戏程序集，可以脱离游戏测试。涉及游戏对象的代码一律放在 `src/VFXBefore`。
 
@@ -21,7 +21,39 @@ dotnet build src/VFXBefore.Core -c Release
 
 在 Linux 上编译 `net48` 需要 Mono 的参考库（Ubuntu：`apt install mono-devel`），`Directory.Build.props` 会自动使用它。测试里的编码用例需要 `ffmpeg`，找不到时跳过。
 
-游戏内代码编译时需要游戏自带的程序集和 Unity Mod Manager。这些文件不能提交到仓库。
+### 编译模组
+
+游戏内代码针对 2.9.7 编写，编译时引用游戏的 `Managed` 目录（含 `UnityModManager` 子目录）。用环境变量 `GameManagedDir` 或仓库根目录下的 `Local.props`（不提交）指定：
+
+```xml
+<Project>
+  <PropertyGroup>
+    <GameManagedDir>游戏目录/A Dance of Fire and Ice_Data/Managed</GameManagedDir>
+  </PropertyGroup>
+</Project>
+```
+
+```bash
+dotnet build src/VFXBefore -c Release
+```
+
+发布包是一个 zip，里面是 `VFXBefore/` 目录，包含 `src/VFXBefore/bin/Release/VFXBefore.dll` 和 `src/VFXBefore/Info.json`。核心库源码直接编进 `VFXBefore.dll`。
+
+游戏文件不能提交到仓库。
+
+## 游戏内代码
+
+| 文件 | 职责 |
+| --- | --- |
+| `Main.cs` | UMM 入口、设置、启用与停用 |
+| `Host.cs` | 快捷键、谱面跟踪、播放同步、IMGUI 界面 |
+| `Session.cs` | 识别衍生谱面，读取清单 |
+| `RenderJob.cs` | 逐帧渲染（导出与 `back-mine` 合成共用）、视频定位、摄像机重定向 |
+| `Visuals.cs` | 决定隐藏哪些内容 |
+| `Patches.cs` | Harmony 补丁 |
+| `Encoder.cs` | 查找并驱动 FFmpeg |
+
+隐藏物体用 `Renderer.forceRenderingOff`：游戏自己切换 `enabled` 时不会让它重新出现，判定照常运行。
 
 ## 设计
 
@@ -43,11 +75,13 @@ GlobalVFX 的衍生谱面只改 `bgVideo`、`vidOffset`、`loopVideo`。装了�
 ### 导出流程
 
 1. `ExportPlan.Create` 校验设置、检查重名，拒绝对衍生谱面二次导出。
-2. 设置 `Time.captureFramerate`，接管 `scrConductor.songposition_minusi`，开启自动游玩。
-3. 按 0 偏移逐帧把游戏摄像机画进 RenderTexture，界面不在其中。
-4. 异步读回像素，通过管道交给 FFmpeg（`Ffmpeg.EncodeArguments`），写到 `.part`。
+2. 开启自动游玩并从头播放。设置 `Time.captureDeltaTime = 1 / (fps × pitch)`，接管 `scrConductor.songposition_minusi`。
+3. 把游戏摄像机画进 RenderTexture，叠加层界面不在其中。有背景视频时先定位到本帧，解码没完成就把 `timeScale` 置 0 等待。
+4. 读回像素，通过管道交给 FFmpeg（`Ffmpeg.EncodeArguments`），写到 `.part`。
 5. 成功后改名，生成衍生谱面（`ChartRewriter.Rewrite`），更新 yaml。
 6. 还原玩家的设置。取消或失败时删除 `.part`。
+
+导出只能在编辑器里进行，且要求谱面已保存。导出时不记录镜头轨迹：播放时的实时镜头由同一套谱面事件驱动。
 
 占用上限是近似实现：限制编码线程（`UsageBudget.EncoderThreads`），并在帧间暂停（`UsageBudget.PauseMs`）。
 
@@ -108,9 +142,6 @@ entries:
     fps: 60
     frames: 10800
     firstFrameTime: -1.6       # 第 0 帧的歌曲时间（秒）
-    camera:                    # 仅 GlobalVFX
-      encoding: "gzip-base64"
-      data: "..."
     planets:                   # 仅在分离星球时
       encoding: "gzip-base64"
       data: "..."
@@ -136,17 +167,18 @@ gzip 解压后为小端数据：
 | 帧数 | i32 |
 | 每帧项目数 | u8 |
 
-随后逐帧排列。镜头每项为 `x, y, rotation, size`（4 个 f32）。星球每项为 `x, y, scale`（3 个 f32）、`r, g, b, a, visible`（5 个 u8）。
+随后逐帧排列。镜头类型目前只有编解码实现，不写入清单；每项为 `x, y, rotation, size`（4 个 f32）。星球每项为 `x, y, scale`（3 个 f32）、`r, g, b, a, visible`（5 个 u8）。
 
 ## 待在游戏里验证
 
-下面几项来自公开资料和第三方项目，还没有在游戏里确认。实现游戏层时逐项核对：
+成员名和补丁目标已对照 2.9.7 的程序集确认。下面几项只能在运行时确认：
 
-- `settings.vidOffset` 的单位和正负方向。
-- 装饰判定框的字段名（当前识别 `hitbox` 和 `failHitbox`）。
-- 不同版本谱面中 `loopVideo` 的取值。
-- `scrConductor`、`scrVfxPlus` 等类在目标版本中的成员。
-- 哪些特效按真实时间运行，需要在导出时接管。
+- 导出分辨率或宽高比与屏幕不同时的画面。镜厅等效果先画到游戏自己的纹理，可能仍按屏幕分辨率。
+- 是否有界面画布经由游戏摄像机渲染而被录进视频。
+- 哪些动画按真实时间运行，逐帧渲染时速度不对。
+- `forceRenderingOff` 是否覆盖了所有要隐藏的物体。
+- `back-mine` 合成时星球的位置和特效。
+- 谱面文件里装饰判定框字段（`hitbox`、`failHitbox`）和 `loopVideo` 的取值。
 
 ## 贡献约定
 
