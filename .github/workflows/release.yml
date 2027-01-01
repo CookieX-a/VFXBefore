@@ -1,0 +1,63 @@
+# 提交标题里带 [版本号] 时构建并发布。方括号取最后一对，里面的内容同时是 tag 名和 Release 名，
+# 说明取自 releases/<tag>.md。任何一步失败都不会创建 tag 和 Release。
+name: release
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: 读取版本号
+        id: tag
+        run: |
+          tag=$(git log -1 --format=%s | sed -n 's/.*\[\([^][]*\)\].*/\1/p')
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: 检查版本号和更新日志
+        if: steps.tag.outputs.tag != ''
+        run: |
+          if [[ "$TAG" == -* || "$TAG" == */* ]] || ! git check-ref-format "refs/tags/$TAG"; then
+            echo "::error::「$TAG」不能用作 tag 名"; exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "::error::tag $TAG 已经存在"; exit 1
+          fi
+          if [ ! -f "releases/$TAG.md" ]; then
+            echo "::error::缺少 releases/$TAG.md"; exit 1
+          fi
+          # 版本号形式的 tag 同步写进模组信息，UMM 里显示的版本和安装包名称随之一致
+          if [[ "$TAG" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            sed -i "s/\"Version\": \"[^\"]*\"/\"Version\": \"${BASH_REMATCH[1]}\"/" src/VFXBefore/Info.json
+          fi
+
+      - name: 测试
+        if: steps.tag.outputs.tag != ''
+        run: dotnet run --project tests/VFXBefore.Core.Tests -c Release
+
+      - name: 构建
+        if: steps.tag.outputs.tag != ''
+        run: dotnet build src/VFXBefore -c Release -p:UseStubs=true
+
+      - name: 打包
+        if: steps.tag.outputs.tag != ''
+        run: |
+          pip download imageio-ffmpeg==0.8.2 --platform win_amd64 --only-binary=:all: --no-deps -d "$RUNNER_TEMP/ff"
+          unzip -j "$RUNNER_TEMP"/ff/*.whl 'imageio_ffmpeg/binaries/ffmpeg-*.exe' -d "$RUNNER_TEMP/ff"
+          exe=$(ls "$RUNNER_TEMP"/ff/ffmpeg-*.exe)
+          echo "3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec  $exe" | sha256sum --check
+          python3 tools/pack.py "$exe"
+
+      - name: 发布
+        if: steps.tag.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "$TAG" --notes-file "releases/$TAG.md"

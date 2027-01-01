@@ -47,6 +47,25 @@ python tools/pack.py path/to/ffmpeg.exe
 
 游戏文件不能提交到仓库。
 
+### 没有游戏文件时
+
+`stubs/` 是按模组用到的部分手写的接口声明（没有实现，不含游戏代码），构建机器用它代替游戏程序集：
+
+```bash
+dotnet build src/VFXBefore -c Release -p:UseStubs=true
+```
+
+用到新的游戏接口时要在 `stubs/` 里补声明。本机有游戏的话请另外不带 `UseStubs` 编一次，确认签名和游戏一致。
+
+## 发布
+
+推送的提交标题里带 `[tag]` 时，GitHub Actions（`.github/workflows/release.yml`）会测试、构建、打包，然后创建同名的 tag 和 Release。分支不限；标题里有多对方括号时取最后一对。
+
+1. 写 `releases/<tag>.md`，它是 Release 的说明，也是更新日志，旧文件保留。
+2. 提交标题末尾加 `[<tag>]` 并推送，例如 `修复偏移 [v0.1.2]`。
+
+tag 是 `v1.2.3` 这类版本号时，打包前会写进 `Info.json`。缺少说明文件、tag 已存在或任何一步失败时，不会发布任何东西。一次推送多个提交时只看最后一个提交的标题。
+
 ## 游戏内代码
 
 | 文件 | 职责 |

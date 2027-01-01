@@ -58,7 +58,7 @@
 ## 安装
 
 1. 安装 [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) 并让它接管《冰与火之舞》。
-2. 在 Unity Mod Manager 的 Mods 页面拖入 `VFXBefore-0.1.1.zip`，或者手动解压到游戏目录的 `Mods` 文件夹，使结构为 `Mods/VFXBefore/Info.json`。
+2. 从 [Releases](https://github.com/CookieX-a/VFXBefore/releases) 下载 `VFXBefore-版本号.zip`，在 Unity Mod Manager 的 Mods 页面拖入它，或者手动解压到游戏目录的 `Mods` 文件夹，使结构为 `Mods/VFXBefore/Info.json`。
 
 Windows 版安装包自带 FFmpeg，不用另外配置。macOS 和 Linux 需要自己安装 [FFmpeg](https://ffmpeg.org/download.html)，并在模组设置里填写它的路径或加入 `PATH`。
 

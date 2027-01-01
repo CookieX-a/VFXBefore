@@ -9,12 +9,16 @@
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>VFXBefore</AssemblyName>
     <RootNamespace>VFXBefore</RootNamespace>
-    <NoStdLib>true</NoStdLib>
-    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>none</DebugType>
     <!-- 游戏程序集之间的版本提示与本项目无关 -->
     <MSBuildWarningsAsMessages>MSB3277;MSB3245</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+
+  <!-- 有游戏目录时连框架库也用游戏自带的，能当场发现游戏的 Mono 里没有的接口 -->
+  <PropertyGroup Condition="'$(UseStubs)' != 'true'">
+    <NoStdLib>true</NoStdLib>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
   </PropertyGroup>
 
   <!-- Linux 上改用 Mono 的参考库。Directory.Build.props 里的同名设置对单目标项目不生效 -->
@@ -28,7 +32,12 @@
     <Compile Include="../VFXBefore.Core/*.cs" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- 没有游戏文件时（例如 GitHub Actions）引用 stubs/ 里的接口声明 -->
+  <ItemGroup Condition="'$(UseStubs)' == 'true'">
+    <ProjectReference Include="../../stubs/*/*.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseStubs)' != 'true'">
     <GameLib Include="mscorlib;netstandard;System;System.Core;Assembly-CSharp;Assembly-CSharp-firstpass;RDTools;DOTween" />
     <GameLib Include="UnityEngine;UnityEngine.CoreModule;UnityEngine.IMGUIModule;UnityEngine.InputLegacyModule" />
     <GameLib Include="UnityEngine.VideoModule;UnityEngine.AudioModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.ParticleSystemModule;UnityEngine.TextRenderingModule" />
@@ -46,7 +55,7 @@
     </Reference>
   </ItemGroup>
 
-  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences" Condition="'$(UseStubs)' != 'true'">
     <Error Condition="!Exists('$(GameManagedDir)/Assembly-CSharp.dll')" Text="请设置 GameManagedDir 指向游戏的 Managed 目录" />
   </Target>
 </Project>
