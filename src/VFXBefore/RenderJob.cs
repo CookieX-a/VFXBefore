@@ -46,6 +46,7 @@ namespace VFXBefore
 
         public static RenderJob Export(ExportSettings settings)
         {
+            if (!Compat.CanRender) throw new NotSupportedException("这个游戏版本不支持导出，详情见日志");
             if (string.IsNullOrEmpty(ADOBase.levelPath) || EditorState.HasUnsavedChanges())
                 throw new InvalidOperationException("请先保存谱面再导出");
             if (ADOBase.lm.listFloors.Count < 2) throw new InvalidOperationException("谱面里还没有可以演奏的内容");
@@ -59,6 +60,7 @@ namespace VFXBefore
 
         public static RenderJob Mine(Session session)
         {
+            if (!Compat.CanRender) throw new NotSupportedException("这个游戏版本不支持合成，详情见日志");
             ManifestEntry e = session.Entry;
             var settings = new ExportSettings
             {

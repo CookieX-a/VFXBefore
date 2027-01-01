@@ -23,7 +23,7 @@ dotnet build src/VFXBefore.Core -c Release
 
 ### 编译模组
 
-游戏内代码针对 2.9.7 编写，编译时引用游戏的 `Managed` 目录（含 `UnityModManager` 子目录）。用环境变量 `GameManagedDir` 或仓库根目录下的 `Local.props`（不提交）指定：
+游戏内代码对照 2.9.7 编写，编译时引用游戏的 `Managed` 目录（含 `UnityModManager` 子目录）。用环境变量 `GameManagedDir` 或仓库根目录下的 `Local.props`（不提交）指定：
 
 ```xml
 <Project>
@@ -37,7 +37,13 @@ dotnet build src/VFXBefore.Core -c Release
 dotnet build src/VFXBefore -c Release
 ```
 
-发布包是一个 zip，里面是 `VFXBefore/` 目录，包含 `src/VFXBefore/bin/Release/VFXBefore.dll` 和 `src/VFXBefore/Info.json`。核心库源码直接编进 `VFXBefore.dll`。
+打发布包（需要 Python 3 和 gyan.dev 的 `ffmpeg.exe`），结果在 `dist/`：
+
+```bash
+python tools/pack.py path/to/ffmpeg.exe
+```
+
+核心库源码直接编进 `VFXBefore.dll`。FFmpeg 二进制只进发布包，不提交到仓库；它是 GPL v3，发布时要保留包内的许可证和源码链接。
 
 游戏文件不能提交到仓库。
 
@@ -46,12 +52,17 @@ dotnet build src/VFXBefore -c Release
 | 文件 | 职责 |
 | --- | --- |
 | `Main.cs` | UMM 入口、设置、启用与停用 |
+| `Compat.cs` | 逐个打补丁、接口自检、跨 Unity 版本的差异 |
 | `Host.cs` | 快捷键、谱面跟踪、播放同步、IMGUI 界面 |
 | `Session.cs` | 识别衍生谱面，读取清单 |
 | `RenderJob.cs` | 逐帧渲染（导出与 `back-mine` 合成共用）、视频定位、摄像机重定向 |
 | `Visuals.cs` | 决定隐藏哪些内容 |
 | `Patches.cs` | Harmony 补丁 |
 | `Encoder.cs` | 查找并驱动 FFmpeg |
+
+### 版本兼容
+
+`Info.json` 不限定游戏版本。启动时 `Compat` 解析程序集引用的每个外部成员，并逐个应用补丁类；缺失项写进日志，只有歌曲时间补丁失败时停用导出。新增代码时避免使用只有新版 Unity 才有的接口，需要的话像 `Compat.RefreshRate` 那样按反射取。
 
 隐藏物体用 `Renderer.forceRenderingOff`：游戏自己切换 `enabled` 时不会让它重新出现，判定照常运行。
 

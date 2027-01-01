@@ -2,7 +2,9 @@
 
 《冰与火之舞》（A Dance of Fire and Ice）模组：先把谱面的画面渲染成视频，游玩时直接播放。电脑配置不高，也能玩装饰华丽的谱面。
 
-> **早期测试版（0.1.0）。** 针对游戏 2.9.7 编写，还没有经过充分的实机测试。用之前请备份谱面文件夹。
+> **早期测试版（0.1.1）。** 还没有经过充分的实机测试，用之前请备份谱面文件夹。
+>
+> 游戏版本：模组不限定版本。目前只在 2.9.7 上核对过接口；更早或更新的版本只要这些接口没变就能用。启动时会自检，对不上的项目写进 Unity Mod Manager 日志。
 
 ## 它能做什么
 
@@ -56,10 +58,9 @@
 ## 安装
 
 1. 安装 [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) 并让它接管《冰与火之舞》。
-2. 在 Unity Mod Manager 的 Mods 页面拖入 `VFXBefore-0.1.0.zip`，或者手动解压到游戏目录的 `Mods` 文件夹，使结构为 `Mods/VFXBefore/Info.json`。
-3. 下载 [FFmpeg](https://ffmpeg.org/download.html)（Windows 用户在该页面选一个 Windows 构建，取压缩包 `bin` 目录里的 `ffmpeg.exe`），放进 `Mods/VFXBefore/`。也可以在模组设置里填写它的路径，或使用系统 `PATH` 里已有的 FFmpeg。
+2. 在 Unity Mod Manager 的 Mods 页面拖入 `VFXBefore-0.1.1.zip`，或者手动解压到游戏目录的 `Mods` 文件夹，使结构为 `Mods/VFXBefore/Info.json`。
 
-导出和预处理叠加需要 FFmpeg；只播放别人做好的谱面不需要。
+Windows 版安装包自带 FFmpeg，不用另外配置。macOS 和 Linux 需要自己安装 [FFmpeg](https://ffmpeg.org/download.html)，并在模组设置里填写它的路径或加入 `PATH`。
 
 ## 常见问题
 
@@ -84,4 +85,6 @@ GlobalVFX 的轨道画面是导出时按完美游玩录下的。
 
 ## 许可证
 
-[MIT](LICENSE)。本项目与 7th Beat Games 没有关联。
+[MIT](LICENSE)。发布包里附带的 FFmpeg 是独立程序，按 GPL v3 分发，说明见包内的 `FFmpeg-NOTICE.txt`。
+
+本项目与 7th Beat Games 没有关联。

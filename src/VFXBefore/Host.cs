@@ -161,7 +161,7 @@ namespace VFXBefore
                 foreach (Resolution r in Screen.resolutions)
                 {
                     if ((long)r.width * r.height > (long)width * height) { width = r.width; height = r.height; }
-                    rate = Math.Max(rate, r.refreshRateRatio.value);
+                    rate = Math.Max(rate, Compat.RefreshRate(r));
                 }
                 form = new ExportSettings { Width = width & ~1, Height = height & ~1, Fps = (int)Math.Round(rate) };
                 bool linux = Application.platform == RuntimePlatform.LinuxPlayer;

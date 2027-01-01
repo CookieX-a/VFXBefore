@@ -1,0 +1,10 @@
+ffmpeg.exe in this folder is FFmpeg {version}, "essentials" build by gyan.dev,
+included unmodified and licensed under the GNU GPL version 3 (FFmpeg-LICENSE.txt).
+
+Source code:  https://ffmpeg.org/releases/ffmpeg-{version}.tar.xz
+Build details and bundled libraries:  https://www.gyan.dev/ffmpeg/builds/
+
+VFXBefore runs FFmpeg as a separate program. VFXBefore itself is MIT licensed.
+
+本目录的 ffmpeg.exe 是未经修改的 FFmpeg {version}（gyan.dev 构建），按 GPL 第 3 版
+分发，源码见上面的链接。VFXBefore 只是把它当作独立程序调用，自身仍是 MIT 协议。

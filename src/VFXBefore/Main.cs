@@ -36,18 +36,8 @@ namespace VFXBefore
         {
             if (enable)
             {
-                try
-                {
-                    harmony = new Harmony(modEntry.Info.Id);
-                    harmony.PatchAll(typeof(Main).Assembly);
-                }
-                catch (System.Exception e)
-                {
-                    // 游戏版本不匹配时整体停用，不让半套补丁留在游戏里
-                    modEntry.Logger.Error("补丁失败，可能是游戏版本不受支持：" + e);
-                    harmony?.UnpatchAll(modEntry.Info.Id);
-                    return false;
-                }
+                harmony = new Harmony(modEntry.Info.Id);
+                Compat.Apply(harmony);
                 var go = new GameObject("VFXBefore");
                 Object.DontDestroyOnLoad(go);
                 host = go.AddComponent<Host>();
@@ -66,8 +56,10 @@ namespace VFXBefore
 
         private static void OnSettingsGui(UnityModManager.ModEntry modEntry)
         {
+            if (Compat.Problems.Count > 0)
+                GUILayout.Label("这个游戏版本有 " + Compat.Problems.Count + " 个接口对不上，部分功能可能不可用，详情见日志");
             GUILayout.Label("在编辑器中按 Ctrl+" + Settings.Hotkey + " 打开 VFX Now");
-            GUILayout.Label("FFmpeg 路径（留空则在模组文件夹和系统 PATH 中查找）");
+            GUILayout.Label("FFmpeg 路径（留空则使用模组自带的）");
             Settings.FfmpegPath = GUILayout.TextField(Settings.FfmpegPath ?? "", GUILayout.Width(500));
         }
     }

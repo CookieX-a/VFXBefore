@@ -7,3 +7,4 @@ Local.props
 lib/
 *.dll
 *.exe
+dist/

@@ -3,8 +3,8 @@
   "DisplayName": "VFXBefore",
   "Author": "CookieX-a",
   "AssemblyName": "VFXBefore.dll",
-  "Version": "0.1.0",
-  "ManagerVersion": "0.27.0",
+  "Version": "0.1.1",
+  "ManagerVersion": "0.22.0",
   "AssemblyName": "VFXBefore.dll",
   "EntryMethod": "VFXBefore.Main.Load",
   "HomePage": "https://github.com/CookieX-a/VFXBefore"
