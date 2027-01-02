@@ -8,11 +8,14 @@ namespace UnityEngine
         public GUIStyle box => throw null;
     }
 
-    public enum ScaleMode { ScaleToFit = 2 }
+    public enum ScaleMode { StretchToFill = 0, ScaleToFit = 2 }
 
     public class GUI
     {
         public delegate void WindowFunction(int id);
+        public static Color color { get => throw null; set => throw null; }
+        public static bool changed { get => throw null; set => throw null; }
+        public static Color backgroundColor { get => throw null; set => throw null; }
         public static bool enabled { set => throw null; }
         public static GUISkin skin => throw null;
         public static Rect ModalWindow(int id, Rect clientRect, WindowFunction func, string text) => throw null;
@@ -34,6 +37,10 @@ namespace UnityEngine
         public static void BeginHorizontal(params GUILayoutOption[] options) => throw null;
         public static void EndHorizontal() => throw null;
         public static void FlexibleSpace() => throw null;
+        public static Vector2 BeginScrollView(Vector2 scrollPosition, params GUILayoutOption[] options) => throw null;
+        public static void EndScrollView() => throw null;
+        public static void Space(float pixels) => throw null;
+        public static GUILayoutOption Height(float height) => throw null;
         public static GUILayoutOption Width(float width) => throw null;
         public static GUILayoutOption ExpandWidth(bool expand) => throw null;
     }

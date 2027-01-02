@@ -60,6 +60,11 @@ namespace UnityEngine
         public RenderTexture targetTexture { get => throw null; set => throw null; }
     }
 
+    public static class Graphics
+    {
+        public static void Blit(Texture source, RenderTexture dest) => throw null;
+    }
+
     public class Texture : Object { }
 
     public class RenderTexture : Texture
@@ -72,6 +77,7 @@ namespace UnityEngine
 
     public sealed class Texture2D : Texture
     {
+        public static Texture2D whiteTexture => throw null;
         public Texture2D(int width, int height, TextureFormat textureFormat, bool mipChain) => throw null;
         public byte[] GetRawTextureData() => throw null;
         public void ReadPixels(Rect source, int destX, int destY, bool recalculateMipMaps) => throw null;
@@ -94,7 +100,12 @@ namespace UnityEngine
         public Rect(float x, float y, float width, float height) => throw null;
     }
 
-    public struct Color { }
+    public struct Vector2 { }
+
+    public struct Color
+    {
+        public Color(float r, float g, float b, float a) => throw null;
+    }
 
     public struct Color32
     {

@@ -205,7 +205,7 @@ namespace VFXBefore
         private void OnGUI()
         {
             if (RenderJob.Current != null) { DrawProgress(RenderJob.Current); return; }
-            if (WindowOpen) Centered(1, 520, 460, DrawWindow, "VFX Now");
+            if (WindowOpen) Centered(1, WindowWidth, WindowHeight, DrawWindow, "VFX Now    /    视频导出");
             else if (Session != null && Session.Prompt != PlanetOverlay.None) Centered(2, 520, 180, DrawPrompt, "VFXBefore");
             else if (message.Length > 0)
             {
@@ -221,10 +221,51 @@ namespace VFXBefore
             GUI.ModalWindow(0x5646 + id, rect, draw, title);
         }
 
+        private static int WindowWidth => Math.Min(540, Screen.width - 16);
+        private static int WindowHeight => Math.Min(408, Screen.height - 16);
+        private Vector2 scroll;
+        private static readonly string[] Modes = { "VFX", "VFXPro", "GlobalVFX" };
+        private static readonly string[] Descriptions =
+        {
+            "渲染背景和装饰，轨道、星球与滤镜留在游戏中。",
+            "仅渲染背景层，保留前景装饰和轨道。",
+            "渲染完整画面。播放衍生谱面需要安装 VFXBefore。"
+        };
+
+        private void Preset(string label, int width, int height, int fps)
+        {
+            if (!GUILayout.Button(label, GUILayout.Height(25))) return;
+            widthText = width.ToString();
+            heightText = height.ToString();
+            fpsText = fps.ToString();
+        }
+
         private void DrawWindow(int id)
         {
+            // 在窗口内部绘制不透明底色，避免编辑器或其他模组的文字透出。
+            Color tint = GUI.color;
+            GUI.color = new Color(0.085f, 0.12f, 0.16f, 1f);
+            GUI.DrawTexture(new Rect(2, 19, WindowWidth - 4,
+                WindowHeight - 21), Texture2D.whiteTexture, ScaleMode.StretchToFill, true);
+            GUI.color = tint;
+            GUILayout.Space(6);
+            bool changed = GUI.changed;
+            GUI.changed = false;
+            scroll = GUILayout.BeginScrollView(scroll);
+            Color accent = new Color(0.42f, 0.86f, 1f, 1f);
+            Color original = GUI.backgroundColor;
+            GUI.backgroundColor = accent;
             ExportMode oldMode = form.Mode;
-            form.Mode = (ExportMode)GUILayout.Toolbar((int)form.Mode, new[] { "VFX", "VFXPro", "GlobalVFX" });
+            form.Mode = (ExportMode)GUILayout.Toolbar((int)form.Mode, Modes, GUILayout.Height(30));
+            GUI.backgroundColor = original;
+            GUILayout.Label(Descriptions[(int)form.Mode]);
+            GUILayout.Space(6);
+            GUILayout.BeginHorizontal();
+            Preset("720p  ·  30 FPS", 1280, 720, 30);
+            Preset("1080p  ·  60 FPS", 1920, 1080, 60);
+            Preset("屏幕默认", defaults.Width, defaults.Height, defaults.Fps);
+            GUILayout.EndHorizontal();
+            GUILayout.Space(4);
 
             GUILayout.BeginHorizontal();
             GUILayout.Label("分辨率", GUILayout.Width(80));
@@ -237,7 +278,10 @@ namespace VFXBefore
 
             string extension = Path.GetExtension(form.VideoFileName).TrimStart('.').ToLowerInvariant();
             int format = Math.Max(0, Array.IndexOf(FileNames.VideoExtensions, extension));
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("视频格式", GUILayout.Width(80));
             int chosen = GUILayout.Toolbar(format, FileNames.VideoExtensions);
+            GUILayout.EndHorizontal();
             if (chosen != format)
                 form.VideoFileName = Path.ChangeExtension(form.VideoFileName, FileNames.VideoExtensions[chosen]);
             if (form.Mode != oldMode && !customName)
@@ -247,6 +291,11 @@ namespace VFXBefore
             GUILayout.Label("文件名", GUILayout.Width(80));
             string name = GUILayout.TextField(form.VideoFileName, 100);
             if (name != form.VideoFileName) { form.VideoFileName = name; customName = true; }
+            if (GUILayout.Button("默认名称", GUILayout.Width(82)))
+            {
+                customName = false;
+                form.VideoFileName = FileNames.DefaultVideo(form.Mode, FileNames.VideoExtensions[chosen]);
+            }
             GUILayout.EndHorizontal();
 
             if (form.Mode == ExportMode.GlobalVfx)
@@ -254,6 +303,7 @@ namespace VFXBefore
             // 切到别的模式时保留勾选状态，只是不生效
             form.SeparatePlanets = separatePlanets && form.Mode == ExportMode.GlobalVfx;
 
+            GUILayout.Space(6);
             GUILayout.Label("占用上限 " + Math.Round(form.UsageLimit * 100) + "%（近似）");
             form.UsageLimit = Math.Round(GUILayout.HorizontalSlider((float)form.UsageLimit, 0.1f, 1f) * 20) / 20.0;
 
@@ -261,17 +311,22 @@ namespace VFXBefore
             int.TryParse(heightText, out form.Height);
             int.TryParse(fpsText, out form.Fps);
 
+            if (GUI.changed) message = "";
+            GUI.changed |= changed;
             List<string> errors = form.Errors();
             foreach (string error in errors) GUILayout.Label(error);
             if (errors.Count == 0 && form.HeavyToDecode) GUILayout.Label("提示：超过 1080p60，低配电脑可能播放不动");
             if (message.Length > 0) GUILayout.Label(message);
 
-            GUILayout.FlexibleSpace();
+            GUILayout.EndScrollView();
+            GUILayout.Space(6);
             GUILayout.BeginHorizontal();
+            if (GUILayout.Button("关闭  Esc", GUILayout.Width(100), GUILayout.Height(32))) CloseWindow();
             GUI.enabled = errors.Count == 0;
-            if (GUILayout.Button("导出")) StartExport();
+            GUI.backgroundColor = accent;
+            if (GUILayout.Button("开始导出  ·  " + Modes[(int)form.Mode], GUILayout.Height(32))) StartExport();
+            GUI.backgroundColor = original;
             GUI.enabled = true;
-            if (GUILayout.Button("关闭")) CloseWindow();
             GUILayout.EndHorizontal();
         }
 
@@ -345,9 +400,15 @@ namespace VFXBefore
             {
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), job.Target, ScaleMode.ScaleToFit, false);
             }
-            GUILayout.BeginArea(new Rect(20, Screen.height - 110, 420, 100), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(12, Screen.height - 112, Math.Min(440, Screen.width - 24), 100), GUI.skin.box);
+            GUILayout.BeginHorizontal();
             GUILayout.Label(job.Status);
+            GUILayout.FlexibleSpace();
+            GUILayout.Label(Math.Floor(job.Progress * 100) + "%");
+            GUILayout.EndHorizontal();
+            GUI.enabled = false;
             GUILayout.HorizontalSlider(job.Progress, 0, 1);
+            GUI.enabled = true;
             if (GUILayout.Button("取消（Esc）")) job.Cancelled = true;
             GUILayout.EndArea();
         }
