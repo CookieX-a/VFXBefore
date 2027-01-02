@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../UnityEngine.CoreModule/UnityEngine.CoreModule.csproj" />
+    <ProjectReference Include="../UnityEngine.AudioModule/UnityEngine.AudioModule.csproj" />
+    <ProjectReference Include="../UnityEngine.VideoModule/UnityEngine.VideoModule.csproj" />
+  </ItemGroup>
+</Project>

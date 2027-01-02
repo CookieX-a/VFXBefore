@@ -1,0 +1,10 @@
+bin/
+obj/
+*.user
+Local.props
+
+# 游戏与第三方二进制不进仓库
+lib/
+*.dll
+*.exe
+dist/
