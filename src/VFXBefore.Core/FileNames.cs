@@ -33,7 +33,7 @@ namespace VFXBefore.Core
         public static string DefaultVideo(ExportMode mode, string extension) =>
             "back." + mode.Tag() + "." + extension;
 
-        /// <summary>level.adofai 变为 level.gvfx.adofai 或 level.vfx.adofai。</summary>
+        /// <summary>level.adofai 变为 level.gvfx.adofai 这样的名字，中间一段见 <see cref="ExportModes.Tag"/>。</summary>
         public static string DerivedChart(string chartFileName, ExportMode mode) =>
             Path.GetFileNameWithoutExtension(chartFileName) + "." + mode.Tag() + ".adofai";
 

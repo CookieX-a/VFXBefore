@@ -66,7 +66,7 @@ namespace VFXBefore.Core
 
             // 对着衍生谱面再导出一次会把视频套进视频
             string name = Path.GetFileName(full);
-            foreach (string manifestName in new[] { "vfx.yaml", "gvfx.yaml" })
+            foreach (string manifestName in ExportModes.ManifestFileNames)
             {
                 string path = Path.Combine(directory, manifestName);
                 if (File.Exists(path) && Manifest.Load(path).FindByDerivedChart(name) != null)

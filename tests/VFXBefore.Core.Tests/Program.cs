@@ -57,6 +57,41 @@ List<string> Events(string chart) =>
 
 JsonObject Settings(string chart) => (JsonObject)((JsonObject)Json.Parse(chart))["settings"];
 
+Test("三种模式的文件名互不相同", () =>
+{
+    var modes = new[] { ExportMode.Vfx, ExportMode.VfxPro, ExportMode.GlobalVfx };
+    Equal(3, modes.Select(m => FileNames.DefaultVideo(m, "mp4")).Distinct().Count());
+    Equal("back.vfxp.mp4", FileNames.DefaultVideo(ExportMode.VfxPro, "mp4"));
+    Equal("vfxp.yaml", ExportMode.VfxPro.ManifestFileName());
+    True(ExportModes.ManifestFileNames.SequenceEqual(new[] { "gvfx.yaml", "vfx.yaml", "vfxp.yaml" }));
+    Equal("vfxpro", ExportMode.VfxPro.Id());
+});
+
+Test("默认快捷键接受任一侧的 Alt，且顺序要对", () =>
+{
+    var hotkey = Hotkey.Parse("");
+    Equal("Alt+X", hotkey.ToString());
+    True(hotkey.Matches(new[] { "LeftAlt", "X" }));
+    True(hotkey.Matches(new[] { "RightAlt", "X" }));
+    True(!hotkey.Matches(new[] { "X", "LeftAlt" }), "顺序反了");
+    True(!hotkey.Matches(new[] { "LeftShift", "LeftAlt", "X" }), "多按了键");
+    True(!hotkey.Matches(new[] { "X" }));
+});
+
+Test("录制的快捷键区分左右", () =>
+{
+    var held = new HeldKeys();
+    True(held.Press("RightControl"));
+    True(held.Press("K"));
+    True(!held.Press("K"));
+    var hotkey = Hotkey.Parse(string.Join("+", held.Keys));
+    Equal("右 Ctrl + K", hotkey.Display());
+    True(!hotkey.Matches(new[] { "LeftControl", "K" }));
+    held.ReleaseWhere(k => k == "K");
+    True(held.Press("Alpha1"));
+    Equal("右 Ctrl + 1", Hotkey.Parse(string.Join("+", held.Keys)).Display());
+});
+
 Test("VFX 去掉图片装饰和背景事件", () =>
 {
     string result = ChartRewriter.Rewrite(Chart, ExportMode.Vfx, "back.vfx.mp4", -1600);
@@ -70,7 +105,7 @@ Test("VFX 去掉图片装饰和背景事件", () =>
 
 Test("VFXPro 保留前景装饰", () =>
 {
-    string result = ChartRewriter.Rewrite(Chart, ExportMode.VfxPro, "back.vfx.mp4", 0);
+    string result = ChartRewriter.Rewrite(Chart, ExportMode.VfxPro, "back.vfxp.mp4", 0);
     Equal("front,kill,text", string.Join(",", Tags(result)));
 });
 
@@ -208,7 +243,7 @@ Test("文件命名", () =>
 {
     Equal("back-mine.gvfx.mp4", FileNames.Mine("back.gvfx.mp4"));
     Equal("a-mine.webm", FileNames.Mine("a.webm"));
-    Equal("level.vfx.adofai", FileNames.DerivedChart("level.adofai", ExportMode.VfxPro));
+    Equal("level.vfxp.adofai", FileNames.DerivedChart("level.adofai", ExportMode.VfxPro));
     Equal("back.gvfx.webm", FileNames.DefaultVideo(ExportMode.GlobalVfx, "webm"));
 });
 

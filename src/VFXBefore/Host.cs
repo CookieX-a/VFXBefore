@@ -42,14 +42,14 @@ namespace VFXBefore
 
         private void Update()
         {
+            bool hotkey = HotkeyInput.Poll(Hotkey.Parse(Main.Settings.HotkeyChord));
             TrackChart();
             if (RenderJob.Current != null)
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) RenderJob.Current.Cancelled = true;
                 return;
             }
-            bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-            if (ctrl && Input.GetKeyDown(Main.Settings.Hotkey))
+            if (hotkey)
             {
                 if (WindowOpen) CloseWindow();
                 else if (ADOBase.editor != null && !ADOBase.editor.playMode) OpenWindow();

@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 
 namespace VFXBefore.Core
 {
-    /// <summary>vfx.yaml / gvfx.yaml 里一张谱面的记录。</summary>
+    /// <summary>清单 yaml 里一张谱面的记录。</summary>
     public sealed class ManifestEntry
     {
         public ExportMode Mode;

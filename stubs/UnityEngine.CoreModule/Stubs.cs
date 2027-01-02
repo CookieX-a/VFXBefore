@@ -136,6 +136,7 @@ namespace UnityEngine
         public static float timeScale { get => throw null; set => throw null; }
         public static float captureDeltaTime { get => throw null; set => throw null; }
         public static float unscaledTime => throw null;
+        public static int frameCount => throw null;
     }
 
     public struct Mathf
@@ -151,6 +152,7 @@ namespace UnityEngine
         P = 112,
         RightControl = 305,
         LeftControl = 306,
+        Mouse0 = 323,
     }
 
     public enum RuntimePlatform { LinuxPlayer = 13 }

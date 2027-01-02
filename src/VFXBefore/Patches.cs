@@ -49,11 +49,12 @@ namespace VFXBefore
         }
     }
 
-    /// <summary>VFX Now 打开时，编辑器不处理快捷键。</summary>
+    /// <summary>VFX Now 打开或正在录制快捷键时，编辑器不处理快捷键。</summary>
     [HarmonyPatch(typeof(scnEditor), "Update")]
     internal static class EditorUpdatePatch
     {
-        private static bool Prefix() => Host.Instance == null || !Host.Instance.WindowOpen;
+        private static bool Prefix() =>
+            !HotkeyInput.Recording && (Host.Instance == null || !Host.Instance.WindowOpen);
     }
 
     /// <summary>低画质设置下游戏默认不播背景视频，VFXBefore 的谱面需要播放。</summary>

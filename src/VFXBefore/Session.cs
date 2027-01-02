@@ -27,7 +27,7 @@ namespace VFXBefore
             if (string.IsNullOrEmpty(chartPath) || !File.Exists(chartPath)) return null;
             string directory = Path.GetDirectoryName(Path.GetFullPath(chartPath));
             string name = Path.GetFileName(chartPath);
-            foreach (string yaml in new[] { "gvfx.yaml", "vfx.yaml" })
+            foreach (string yaml in ExportModes.ManifestFileNames)
             {
                 string path = Path.Combine(directory, yaml);
                 if (!File.Exists(path)) continue;

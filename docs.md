@@ -4,7 +4,7 @@
 
 | 目录 | 内容 | 状态 |
 | --- | --- | --- |
-| `src/VFXBefore.Core` | 谱面改写、清单、轨迹编码、时间与同步、设置校验、FFmpeg 参数 | 已实现 |
+| `src/VFXBefore.Core` | 谱面改写、清单、轨迹编码、时间与同步、设置校验、快捷键匹配、FFmpeg 参数 | 已实现 |
 | `tests/VFXBefore.Core.Tests` | 核心库测试 | 已实现 |
 | `src/VFXBefore` | 游戏内代码：UMM 入口、Harmony 补丁、界面、渲染、播放 | 已实现，待实机验证 |
 
@@ -76,7 +76,8 @@ tag 是 `v1.2.3` 这类版本号时，打包前会写进 `Info.json`。缺少说
 | --- | --- |
 | `Main.cs` | UMM 入口、设置、启用与停用 |
 | `Compat.cs` | 逐个打补丁、接口自检、跨 Unity 版本的差异 |
-| `Host.cs` | 快捷键、谱面跟踪、播放同步、IMGUI 界面 |
+| `Host.cs` | 谱面跟踪、播放同步、IMGUI 界面 |
+| `HotkeyInput.cs` | 跟踪按住的键，触发和录制快捷键 |
 | `Session.cs` | 识别衍生谱面，读取清单 |
 | `RenderJob.cs` | 逐帧渲染（导出与 `back-mine` 合成共用）、视频定位、摄像机重定向 |
 | `Visuals.cs` | 决定隐藏哪些内容 |
@@ -119,6 +120,12 @@ GlobalVFX 的衍生谱面只改 `bgVideo`、`vidOffset`、`loopVideo`。装了�
 
 占用上限是近似实现：限制编码线程（`UsageBudget.EncoderThreads`），并在帧间暂停（`UsageBudget.PauseMs`）。
 
+### 快捷键
+
+设置里存成 `Alt+X` 这样的字符串（`HotkeyChord`），键名与 `KeyCode` 一致，`Alt`、`Control`、`Shift` 表示左右任意一个，录制得到的是具体的一侧。匹配要求按住的键和按下顺序完全一致（`Hotkey.Matches`）。录制期间拦截 `scnEditor.Update`，避免按键同时触发编辑器操作。
+
+默认值对照过 2.9.7 编辑器的按键表：带 X 的组合有 `Ctrl+X`、`Ctrl+Shift+X`、`Ctrl+Alt+X` 和放置砖块用的 `X`（可配 Shift、反引号），修饰键须完全一致才触发。
+
 ### 时间轴
 
 视频时间轴就是歌曲时间轴：第 `n` 帧对应歌曲时间 `firstFrameTime + n / fps`。谱面音高不是 100% 时，游戏会按音高改变视频播放速度。
@@ -157,7 +164,7 @@ gvfx.yaml
 back-mine.gvfx.mp4       玩家选择预处理后生成
 ```
 
-VFX 和 VFXPro 使用 `level.vfx.adofai`、`back.vfx.mp4`、`vfx.yaml`。
+文件名里的 `gvfx` 按模式换成 `vfx`（VFX）或 `vfxp`（VFXPro）。清单内的 `mode` 字段用 `vfx`、`vfxpro`、`gvfx`。
 
 ### 清单
 
