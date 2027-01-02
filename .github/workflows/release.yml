@@ -1,10 +1,17 @@
 # 提交标题里带 [版本号] 时构建并发布。方括号取最后一对，里面的内容同时是 tag 名和 Release 名，
 # 说明取自 releases/<tag>.md。任何一步失败都不会创建 tag 和 Release。
+# 推送到 main 时自动运行；也可以手动运行并指定分支，规则相同，看该分支最新提交的标题。
 name: release
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 要构建并发布的分支
+        type: string
+        default: main
 
 permissions:
   contents: write
@@ -14,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
       - name: 读取版本号
         id: tag
@@ -60,4 +69,4 @@ jobs:
         if: steps.tag.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "$TAG" --notes-file "releases/$TAG.md"
+        run: gh release create "$TAG" dist/*.zip --target "$(git rev-parse HEAD)" --title "$TAG" --notes-file "releases/$TAG.md"

@@ -59,12 +59,16 @@ dotnet build src/VFXBefore -c Release -p:UseStubs=true
 
 ## 发布
 
-推送的提交标题里带 `[tag]` 时，GitHub Actions（`.github/workflows/release.yml`）会测试、构建、打包，然后创建同名的 tag 和 Release。分支不限；标题里有多对方括号时取最后一对。
+`main` 是可发布的源码，`dev` 用于开发中的改动，通过 PR 合入 `main`。
+
+推送到 `main` 的提交标题里带 `[tag]` 时，GitHub Actions（`.github/workflows/release.yml`）会测试、构建、打包，然后创建同名的 tag 和 Release。标题里有多对方括号时取最后一对。
 
 1. 写 `releases/<tag>.md`，它是 Release 的说明，也是更新日志，旧文件保留。
-2. 提交标题末尾加 `[<tag>]` 并推送，例如 `修复偏移 [v0.1.2]`。
+2. 合入 `main`，让最后一个提交的标题带 `[<tag>]`，例如 `修复偏移 [v0.1.2]`。用 GitHub 的合并按钮时，默认标题里没有方括号，需要在确认合并前改标题。
 
 tag 是 `v1.2.3` 这类版本号时，打包前会写进 `Info.json`。缺少说明文件、tag 已存在或任何一步失败时，不会发布任何东西。一次推送多个提交时只看最后一个提交的标题。
+
+其他分支不会自动发布。需要时在 Actions 页面手动运行 `release`，`ref` 参数填分支名（默认 `main`）。
 
 ## 游戏内代码
 
