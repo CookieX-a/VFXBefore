@@ -34,9 +34,26 @@ namespace VFXBefore.Core
             }
         }
 
-        /// <summary>文件名里的标识。VFXPro 与 VFX 共用 vfx。</summary>
-        public static string Tag(this ExportMode mode) => mode == ExportMode.GlobalVfx ? "gvfx" : "vfx";
+        /// <summary>视频、衍生谱面和清单文件名里的标识。</summary>
+        public static string Tag(this ExportMode mode)
+        {
+            switch (mode)
+            {
+                case ExportMode.Vfx: return "vfx";
+                case ExportMode.VfxPro: return "vfxp";
+                case ExportMode.GlobalVfx: return "gvfx";
+                default: throw new ArgumentOutOfRangeException(nameof(mode));
+            }
+        }
 
         public static string ManifestFileName(this ExportMode mode) => mode.Tag() + ".yaml";
+
+        /// <summary>打开谱面时要查找的全部清单。</summary>
+        public static readonly string[] ManifestFileNames =
+        {
+            ExportMode.GlobalVfx.ManifestFileName(),
+            ExportMode.Vfx.ManifestFileName(),
+            ExportMode.VfxPro.ManifestFileName()
+        };
     }
 }
