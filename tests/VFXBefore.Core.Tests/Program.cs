@@ -57,6 +57,45 @@ List<string> Events(string chart) =>
 
 JsonObject Settings(string chart) => (JsonObject)((JsonObject)Json.Parse(chart))["settings"];
 
+Test("记住上次的选择，没改过的项跟随屏幕", () =>
+{
+    var screen = new ExportSettings { Width = 2560, Height = 1440, Fps = 144 };
+    var prefs = new ExportPreferences();
+    var chosen = prefs.Restore(screen, "mp4");
+    chosen.Mode = ExportMode.VfxPro;
+    chosen.Fps = 60;
+    chosen.VideoFileName = "back.vfxp.webm";
+    prefs.Remember(chosen, true, screen, "mp4");
+
+    var xml = new System.Xml.Serialization.XmlSerializer(typeof(ExportPreferences));
+    var writer = new StringWriter();
+    xml.Serialize(writer, prefs);
+    var loaded = (ExportPreferences)xml.Deserialize(new StringReader(writer.ToString()))!;
+    True(loaded.SeparatePlanets);
+
+    var bigger = new ExportSettings { Width = 3840, Height = 2160, Fps = 240 };
+    var next = loaded.Restore(bigger, "mp4");
+    Equal(ExportMode.VfxPro, next.Mode);
+    Equal(3840, next.Width);
+    Equal(60, next.Fps);
+    Equal("back.vfxp.webm", next.VideoFileName);
+});
+
+Test("自定义文件名会记住，填错的数值不覆盖原来的", () =>
+{
+    var screen = new ExportSettings { Width = 1920, Height = 1080, Fps = 60 };
+    var prefs = new ExportPreferences { Width = 1280, Height = 720, Fps = 30 };
+    var typing = prefs.Restore(screen, "mp4");
+    typing.Width = 0;
+    typing.Fps = 0;
+    typing.VideoFileName = "mine.mp4";
+    prefs.Remember(typing, false, screen, "mp4");
+    var next = prefs.Restore(screen, "mp4");
+    Equal(1280, next.Width);
+    Equal(30, next.Fps);
+    Equal("mine.mp4", next.VideoFileName);
+});
+
 Test("三种模式的文件名互不相同", () =>
 {
     var modes = new[] { ExportMode.Vfx, ExportMode.VfxPro, ExportMode.GlobalVfx };

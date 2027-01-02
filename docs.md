@@ -126,6 +126,10 @@ GlobalVFX 的衍生谱面只改 `bgVideo`、`vidOffset`、`loopVideo`。装了�
 
 默认值对照过 2.9.7 编辑器的按键表：带 X 的组合有 `Ctrl+X`、`Ctrl+Shift+X`、`Ctrl+Alt+X` 和放置砖块用的 `X`（可配 Shift、反引号），修饰键须完全一致才触发。
 
+### 记住上次的选择
+
+`ExportPreferences` 作为 `Settings.Export` 随模组设置存取，在关闭 VFX Now 和开始导出时写入。和默认值相同的分辨率、帧率、格式和文件名存成空值，读取时重新取默认值。占用上限单独存在 `Settings.UsageLimit`。
+
 ### 时间轴
 
 视频时间轴就是歌曲时间轴：第 `n` 帧对应歌曲时间 `firstFrameTime + n / fps`。谱面音高不是 100% 时，游戏会按音高改变视频播放速度。

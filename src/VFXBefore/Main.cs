@@ -10,6 +10,7 @@ namespace VFXBefore
         public string FfmpegPath = "";
         public float UsageLimit = 0.7f;
         public string HotkeyChord = Hotkey.DefaultText;
+        public ExportPreferences Export = new ExportPreferences();
 
         public override void Save(UnityModManager.ModEntry modEntry) => Save(this, modEntry);
     }

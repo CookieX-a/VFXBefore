@@ -27,6 +27,9 @@ namespace VFXBefore
         private ExportSettings form;
         private string widthText, heightText, fpsText;
         private bool customName;
+        private bool separatePlanets;
+        private ExportSettings defaults;
+        private string defaultFormat;
 
         private void Awake() => Instance = this;
 
@@ -163,10 +166,16 @@ namespace VFXBefore
                     if ((long)r.width * r.height > (long)width * height) { width = r.width; height = r.height; }
                     rate = Math.Max(rate, Compat.RefreshRate(r));
                 }
-                form = new ExportSettings { Width = width & ~1, Height = height & ~1, Fps = (int)Math.Round(rate) };
-                bool linux = Application.platform == RuntimePlatform.LinuxPlayer;
-                form.VideoFileName = FileNames.DefaultVideo(form.Mode, linux ? "webm" : "mp4");
-                form.UsageLimit = Main.Settings.UsageLimit;
+                defaults = new ExportSettings
+                {
+                    Width = width & ~1, Height = height & ~1, Fps = (int)Math.Round(rate),
+                    UsageLimit = Main.Settings.UsageLimit
+                };
+                defaultFormat = Application.platform == RuntimePlatform.LinuxPlayer ? "webm" : "mp4";
+                ExportPreferences last = Main.Settings.Export;
+                form = last.Restore(defaults, defaultFormat);
+                customName = FileNames.IsVideoFileName(last.FileName);
+                separatePlanets = last.SeparatePlanets;
                 widthText = form.Width.ToString();
                 heightText = form.Height.ToString();
                 fpsText = form.Fps.ToString();
@@ -177,8 +186,17 @@ namespace VFXBefore
             if (disabledEvents != null) disabledEvents.enabled = false;
         }
 
+        /// <summary>记住界面里的选择，下次启动游戏时沿用。</summary>
+        private void RememberChoices()
+        {
+            Main.Settings.UsageLimit = (float)form.UsageLimit;
+            Main.Settings.Export.Remember(form, separatePlanets, defaults, defaultFormat);
+            Main.Settings.Save(Main.Mod);
+        }
+
         private void CloseWindow()
         {
+            if (WindowOpen) RememberChoices();
             WindowOpen = false;
             if (disabledEvents != null) disabledEvents.enabled = true;
             disabledEvents = null;
@@ -232,9 +250,9 @@ namespace VFXBefore
             GUILayout.EndHorizontal();
 
             if (form.Mode == ExportMode.GlobalVfx)
-                form.SeparatePlanets = GUILayout.Toggle(form.SeparatePlanets, "导出额外的星球轨迹（视频里不含星球）");
-            else
-                form.SeparatePlanets = false;
+                separatePlanets = GUILayout.Toggle(separatePlanets, "导出额外的星球轨迹（视频里不含星球）");
+            // 切到别的模式时保留勾选状态，只是不生效
+            form.SeparatePlanets = separatePlanets && form.Mode == ExportMode.GlobalVfx;
 
             GUILayout.Label("占用上限 " + Math.Round(form.UsageLimit * 100) + "%（近似）");
             form.UsageLimit = Math.Round(GUILayout.HorizontalSlider((float)form.UsageLimit, 0.1f, 1f) * 20) / 20.0;
@@ -262,8 +280,8 @@ namespace VFXBefore
             try
             {
                 Encoder.Locate();
-                Main.Settings.UsageLimit = (float)form.UsageLimit;
-                Main.Settings.Save(Main.Mod);
+                // 导出中途游戏出问题也不丢这次的选择
+                RememberChoices();
                 RenderJob job = RenderJob.Export(form);
                 CloseWindow();
                 message = "";
