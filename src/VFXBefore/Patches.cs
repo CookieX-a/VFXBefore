@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
-using UnityEngine;
 using VFXBefore.Core;
 
 namespace VFXBefore
@@ -26,16 +25,30 @@ namespace VFXBefore
     }
 
     /// <summary>导出和合成时不显示判定文字。</summary>
-    [HarmonyPatch(typeof(scrController), nameof(scrController.ShowHitText))]
+    [HarmonyPatch]
     internal static class HitTextPatch
     {
+        private static MethodBase TargetMethod()
+        {
+            var type = typeof(scrController).Assembly.GetType("scrHitTextManager");
+            return (type == null ? null : AccessTools.DeclaredMethod(type, "ShowHitText"))
+                ?? AccessTools.DeclaredMethod(typeof(scrController), "ShowHitText");
+        }
+
         private static bool Prefix() => RenderJob.Current == null || !RenderJob.Current.Capturing;
     }
 
     /// <summary>询问框打开或渲染进行中时忽略按键。</summary>
-    [HarmonyPatch(typeof(scrController), nameof(scrController.ValidInputWasTriggered))]
+    [HarmonyPatch]
     internal static class InputPatch
     {
+        private static MethodBase TargetMethod()
+        {
+            var type = Compat.PlayerType;
+            return (type == null ? null : AccessTools.DeclaredMethod(type, "ValidInputWasTriggered", System.Type.EmptyTypes))
+                ?? AccessTools.DeclaredMethod(typeof(scrController), "ValidInputWasTriggered", System.Type.EmptyTypes);
+        }
+
         private static bool Prefix(ref bool __result)
         {
             RenderJob job = RenderJob.Current;

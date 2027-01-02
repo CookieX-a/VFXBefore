@@ -201,6 +201,8 @@ namespace VFXBefore
                 encoder = new Encoder(ffmpeg, settings.Width, settings.Height, settings.Fps, part, settings.UsageLimit);
 
                 var watch = new Stopwatch();
+                // 3.x 胜利状态跟随实际播放时间，离线渲染按末砖时间加固定片尾。
+                bool fixedEnd = IsMine || Compat.PlayerType != null;
                 double wonAt = double.NaN;
                 int n = 0;
                 while (true)
@@ -213,16 +215,20 @@ namespace VFXBefore
                     if (video != null) yield return video.Wait();
 
                     RenderTexture previous = RenderTexture.active;
-                    RenderTexture.active = Target;
-                    readback.ReadPixels(new Rect(0, 0, settings.Width, settings.Height), 0, 0, false);
-                    RenderTexture.active = previous;
+                    try
+                    {
+                        cameras.CopyComposite();
+                        RenderTexture.active = Target;
+                        readback.ReadPixels(new Rect(0, 0, settings.Width, settings.Height), 0, 0, false);
+                    }
+                    finally { RenderTexture.active = previous; }
                     encoder.Write(readback.GetRawTextureData());
                     recorded?.Add(SamplePlanets());
                     n++;
 
-                    if (IsMine)
+                    if (fixedEnd)
                     {
-                        if (n >= frames) break;
+                        if (n >= estimate) break;
                     }
                     else
                     {
@@ -230,9 +236,9 @@ namespace VFXBefore
                             wonAt = ClockPosition;
                         if (!double.IsNaN(wonAt) && ClockPosition - wonAt >= TailSeconds) break;
                         if (ClockPosition > lastHit + 30) break;
-                        if (n >= Tracks.MaxFrames) throw new InvalidOperationException("谱面过长");
                     }
 
+                    if (n >= Tracks.MaxFrames) throw new InvalidOperationException("谱面过长");
                     ClockPosition = VideoTiming.SongTimeOfFrame(first, n, settings.Fps);
                     Time.timeScale = 1;
                     video?.Request(ClockPosition);
@@ -488,6 +494,7 @@ namespace VFXBefore
         {
             scrCamera cam = scrCamera.instance;
             if (cam == null || target == null) return;
+            if (Composite(cam) != null) return;
             // 镜厅等效果启用时，其他摄像机先画到游戏自己的纹理，再由 Overlaycam 输出
             if (cam.Overlaycam != null && cam.Overlaycam.gameObject.activeInHierarchy)
             {
@@ -509,6 +516,20 @@ namespace VFXBefore
             }
             original.Clear();
             target = null;
+        }
+
+        // 3.x 的主相机和背景相机共用渲染纹理。直接复制合成结果，保留游戏的相机链。
+        private RenderTexture Composite(scrCamera cam)
+        {
+            if (Compat.PlayerType == null || cam == null || cam.camobj == null || cam.BGcam == null) return null;
+            RenderTexture source = cam.camobj.targetTexture;
+            return source != target && source == cam.BGcam.targetTexture ? source : null;
+        }
+
+        public void CopyComposite()
+        {
+            RenderTexture source = Composite(scrCamera.instance);
+            if (source != null) Graphics.Blit(source, target);
         }
 
         private void Set(Camera camera)

@@ -12,6 +12,9 @@ namespace VFXBefore
     /// </summary>
     internal static class Compat
     {
+        // 3.x 拆分了玩家输入与判定逻辑，避免直接引用旧版没有的类型。
+        internal static readonly Type PlayerType = typeof(scrController).Assembly.GetType("scrPlayer");
+
         public static readonly List<string> Problems = new List<string>();
 
         /// <summary>歌曲时间接管是否成功；没有它无法逐帧渲染。</summary>
